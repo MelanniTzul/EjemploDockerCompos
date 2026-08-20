@@ -1,0 +1,54 @@
+version: "3.9"
+
+services:
+
+  # Contenedor 1: Base de datos PostgreSQL
+  db:
+    image: postgres:16
+    container_name: demo_db
+    restart: always
+    environment:
+      POSTGRES_USER: demo_user
+      POSTGRES_PASSWORD: demo_pass
+      POSTGRES_DB: demo_db
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - demo_net
+
+  # Contenedor 2: API en Python (Flask) que habla con la base de datos
+  api:
+    build: ./api
+    container_name: demo_api
+    restart: always
+    depends_on:
+      - db
+    environment:
+      DB_HOST: db
+      DB_USER: demo_user
+      DB_PASSWORD: demo_pass
+      DB_NAME: demo_db
+    networks:
+      - demo_net
+
+  # Contenedor 3: Servidor web (nginx) que sirve el HTML y redirige al API
+  web:
+    image: nginx:alpine
+    container_name: demo_web
+    restart: always
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+    volumes:
+      - ./web/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./web/index.html:/usr/share/nginx/html/index.html:ro
+    networks:
+      - demo_net
+
+volumes:
+  db_data:
+
+networks:
+  demo_net:
+    driver: bridge
